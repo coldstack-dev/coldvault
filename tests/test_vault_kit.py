@@ -25,7 +25,7 @@ import coldvault
 SCRATCH = Path(__file__).resolve().parents[1] / ".scratch"
 SCRATCH.mkdir(exist_ok=True)
 TEMPLATE_TOP = [".obsidian", "Archive", "Attachments", "Context", "Daily", "Decisions", "Home.md", "Templates", "Writing"]
-GITHUB_USER_REPOS = "https://api.github.com/" + "users/synthetic-user/repos?per_page=100&sort=updated"
+GITHUB_USER_REPOS = "https://api.github.com/" + "users/synthetic-user/repos?per_page=100&sort=created&direction=asc"
 
 
 def scan_fold(text):
@@ -307,7 +307,7 @@ class VaultKitTests(unittest.TestCase):
 
     def two_page_api(self):
         first = GITHUB_USER_REPOS
-        second = "https://api.github.com/user/1/repos?per_page=100&sort=updated&page=2"
+        second = "https://api.github.com/user/1/repos?per_page=100&sort=created&direction=asc&page=2"
         return {
             first: ([{"name": f"repo-{n}", "html_url": f"https://github.com/synthetic-user/repo-{n}"} for n in range(100)], f'<{second}>; rel="next", <{second}>; rel="last"'),
             second: ([{"name": f"repo-{n}", "html_url": f"https://github.com/synthetic-user/repo-{n}"} for n in range(100, 150)], f'<{first}>; rel="first", <{first}>; rel="prev"'),

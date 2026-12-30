@@ -28,6 +28,7 @@ A complete example:
 | `chatgpt_exports` | ChatGPT data export ZIPs, under `Sessions/` | `[]` or omit |
 | `claude_exports` | Claude.ai data export ZIPs, under `Sessions/` | `[]` or omit |
 | `username` | Your public GitHub repositories, one project note each | `""` |
+| `include_private` | Also your private GitHub repositories (needs `GITHUB_TOKEN`; see [sources.md](sources.md#github)) | `false` or omit |
 
 Each list holds folder or file paths (`setup` saves them as absolute paths; `~` also works). `setup` asks for every one of them, so the easiest way to change sources is to run `setup` again; it keeps your `folders`. Notes and Notion folders must be outside the vault. To add a kind of source Coldvault doesn't know, see [add-a-source.md](add-a-source.md).
 
@@ -43,7 +44,7 @@ The starter folders created in a new vault (`Writing/`, `Context/`, `Capabilitie
 
 ## Schedule
 
-On Linux and macOS, `python3 ~/coldvault/coldvault.py schedule install --vault ~/ColdvaultVault` schedules the vault every hour. Use `--hours N` to set an interval of 2, 3, 4, 6, 8, 12, or 24 hours, counted from local midnight. Run `schedule install` again to change the interval or `schedule remove --vault ~/ColdvaultVault` to remove the job.
+On Linux, macOS and Windows, `python3 ~/coldvault/coldvault.py schedule install --vault ~/ColdvaultVault` schedules the vault every hour. Use `--hours N` to set an interval of 2, 3, 4, 6, 8, 12, or 24 hours, counted from local midnight. Run `schedule install` again to change the interval or `schedule remove --vault ~/ColdvaultVault` to remove the job. On Windows, `schedule` uses `schtasks.exe` to manage a per-vault Task Scheduler job named `Coldvault-<id>` (running directly against Python without `cmd.exe`) and coordinates updates with `%LOCALAPPDATA%\coldvault\schedule.lock`.
 
 If you already set up a manual job for the same vault, remove that job first. See [Uninstall](../README.md#uninstall) for how to stop a manual job.
 

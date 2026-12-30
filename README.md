@@ -1,6 +1,6 @@
 # Coldvault
 
-Build a private Obsidian vault from your Claude Code and Codex conversations and public GitHub repositories. Coldvault runs on Linux and macOS with Python 3.9 or newer. There are no packages to install, and git is optional.
+Build a private Obsidian vault from your Claude Code, Codex, Cursor, OpenCode, T3 Code and Antigravity conversations and public GitHub repositories. Coldvault runs on Linux, macOS and Windows with Python 3.9 or newer. There are no packages to install, and git is optional.
 
 ## Install
 
@@ -24,7 +24,7 @@ Run the guided setup:
 
     python3 coldvault.py setup
 
-It checks your Python version and whether SQLite full-text search is available, and shows how many sessions it found in `~/.claude/projects`, `~/.codex/sessions` and `~/.codex/archived_sessions`. Then it asks for the vault folder (new or existing; your files are kept), which transcript and Markdown folders to import, optional ChatGPT and Claude.ai export ZIPs, and an optional GitHub username for your public repositories. It saves the answers, and no secrets, in `<vault>/.coldvault/config.json` and builds the vault. Run `setup` again to change them. For scripts or agents without a terminal, run `python3 coldvault.py setup --yes --vault ~/ColdvaultVault` (add `--username NAME` for public GitHub repositories; refuses if a saved config already exists).
+It checks your Python version and whether SQLite full-text search is available, and shows how many sessions it found in `~/.claude/projects`, `~/.codex/sessions` and `~/.codex/archived_sessions`, and which Cursor, OpenCode, T3 Code and Antigravity session stores it found. Then it asks for the vault folder (new or existing; your files are kept), which transcript and Markdown folders to import, optional ChatGPT and Claude.ai export ZIPs, and an optional GitHub username for your public repositories. It saves the answers, and no secrets, in `<vault>/.coldvault/config.json` and builds the vault. Run `setup` again to change them. For scripts or agents without a terminal, run `python3 coldvault.py setup --yes --vault ~/ColdvaultVault` (add `--username NAME` for public GitHub repositories; refuses if a saved config already exists).
 
 Transcript imports keep the conversation text, skip tool output, and replace common credential formats (API keys, tokens, private keys, passwords) with `[REDACTED]`.
 
@@ -50,7 +50,7 @@ Rebuild the vault every hour (or every `--hours N`, where N is 2, 3, 4, 6, 8, 12
 
     python3 ~/coldvault/coldvault.py schedule install --vault ~/ColdvaultVault
 
-On Linux, this adds a crontab entry for your vault. On a Mac, run it while logged into your desktop session. It installs a LaunchAgent that starts a sync when loaded and then runs on the scheduled hours while you are logged in. On both platforms, scheduled hours use local time and `schedule remove --vault ~/ColdvaultVault` removes the job for that vault.
+On Linux, this adds a crontab entry for your vault. On a Mac, run it while logged into your desktop session to install a LaunchAgent that starts a sync when loaded and runs on the scheduled hours while you are logged in. On Windows, it registers a per-vault Task Scheduler job (`Coldvault-<id>`). On all three platforms, scheduled hours use local time and `schedule remove --vault ~/ColdvaultVault` removes the job for that vault.
 
 If you edit your Linux crontab by hand, use the [shared lock](docs/customize.md#schedule) to prevent overlapping saves.
 
@@ -62,7 +62,7 @@ Claude Code deletes transcripts after `cleanupPeriodDays` days (30 by default). 
 
 It prints each source as `ok`, `failed (reason)` or `skipped`, the time of the last fully successful run, and when the next scheduled run is due. The due time can be `unknown`, for example with a `CRON_TZ` override or a daily schedule near a daylight saving change. It exits 0 for a current successful run, 1 when a run is missing, failed, stale or needs attention, and 2 for errors such as an invalid receipt or config.
 
-To search the vault from a terminal, run `python3 coldvault.py search TERM --vault ~/ColdvaultVault`. Run `python3 coldvault.py doctor --vault ~/ColdvaultVault` to check source freshness, duplicates and the configured schedule. For scripts, see the [JSON formats and exit codes](docs/vault.md#cli-json).
+To search or inspect the vault from a terminal, run `python3 coldvault.py search TERM --vault ~/ColdvaultVault` or `python3 coldvault.py stats --vault ~/ColdvaultVault`. Run `python3 coldvault.py doctor --vault ~/ColdvaultVault` to check source freshness, duplicates and the configured schedule, or `python3 coldvault.py verify --vault ~/ColdvaultVault` (add `--deep` for full SQLite `integrity_check`, preservation receipt SHA-256 checks, YAML frontmatter checks, and internal link checks) for a strictly read-only integrity check. For scripts, see the [JSON formats and exit codes](docs/vault.md#cli-json).
 
 ## Sync it to other devices
 
@@ -123,15 +123,35 @@ Deleting the whole `.coldvault/` folder also rebuilds the index, but it forgets 
 
 **Restoring original transcripts.** Coldvault setup and sync leave originals at their source. To keep selected originals after the source expires, follow the [opt-in private backup and restore steps](docs/sync.md#back-up-and-restore-original-transcripts).
 
+## Use it from an AI agent (MCP)
+
+`coldvault mcp` lets an AI agent search, browse, summarize, inspect health, verify integrity, explore the link graph, and read your vault notes. It serves eight read-only tools over MCP on stdin and stdout, supporting both standard `Content-Length` framed JSON-RPC and newline-delimited JSON-RPC (replying in the matching framing mode): `search_vault` (words to find, optional `limit`, `source`, `project`, `since`, `until` filters, and `any` BM25 OR-ranking), `fetch_session` (a vault-relative `.md` path or a session-id, read in pages), `read_note` (path-confined Markdown reader with 1-based `start_line`, `max_lines`, `max_chars`, parsed frontmatter metadata, and zero disk writes), `vault_stats` (read-only counts, bytes, lines, source/project breakdowns, date range, and largest notes with zero disk writes), `list_notes` (paginated, sortable note browser with filtering and zero disk writes), `vault_doctor` (read-only source freshness, duplicate imported notes, `.coldvault` receipt/history consistency, and schedule status with zero disk writes), `vault_verify` (read-only vault layout, SQLite index, receipt, note readability, unsafe symlink/special-file, and optional `deep` SHA-256/frontmatter/link integrity checks with zero disk writes), and `vault_links` (read-only internal link graph summary, single-note outgoing links and backlinks, orphan notes, and broken links with zero disk writes). It accelerates `search_vault` with a redacted SQLite FTS5 index under `~/.cache/coldvault/` (or `$XDG_CACHE_HOME/coldvault/`, falling back to in-memory FTS5 or a jailed scan when unavailable). It never writes to the vault, never uses the network, refuses symlinks, special files, hidden folders such as `.coldvault/` (for note reads) and symlinked `.coldvault` state, caps every reply at 1 MiB, and replaces credentials with `[REDACTED]`.
+
+Add it to Claude Code:
+
+    claude mcp add coldvault -- python3 ~/coldvault/coldvault.py mcp --vault ~/ColdvaultVault
+
+Codex reads `~/.codex/config.toml`:
+
+    [mcp_servers.coldvault]
+    command = "python3"
+    args = ["/path/to/coldvault/coldvault.py", "mcp", "--vault", "/path/to/ColdvaultVault"]
+
+Cursor, and most other clients, read a JSON file such as `~/.cursor/mcp.json`:
+
+    {"mcpServers": {"coldvault": {"command": "python3", "args": ["/path/to/coldvault/coldvault.py", "mcp", "--vault", "/path/to/ColdvaultVault"]}}}
+
+Replace `/path/to` with the full paths on your computer; these files do not expand `~`. Use `--max-output-chars N` to change the largest tool reply (minimum 512, default 24000).
+
 ## Privacy
 
-No telemetry. Network: optional public GitHub API (`api.github.com`) lookups only when a username is given; writes local lock and fallback cache files under `~/.cache/coldvault` (or `${XDG_CACHE_HOME:-~/.cache}/coldvault` for read-only search fallback, plus `~/.cache/coldvault-schedule.lock` when using `schedule`).
+No telemetry. Network: optional public GitHub API (`api.github.com`) lookups only when a username is given; writes local lock and fallback cache files under `~/.cache/coldvault` (or `${XDG_CACHE_HOME:-~/.cache}/coldvault` for read-only search fallback, plus `~/.cache/coldvault-schedule.lock` — or `%LOCALAPPDATA%\coldvault\schedule.lock` on Windows — when using `schedule`).
 
-The vault contains your own conversations. Keep it private like the transcripts it comes from. The script writes only inside the output folder you choose, plus the search index, which holds a copy of your notes' text.
+The vault contains your own conversations. Keep it private like the transcripts it comes from. The script writes only inside the output folder you choose, plus the search index, which holds a copy of your notes' text. Session stores from other coding agents are never written: each is copied to a private temporary folder, read, and the copy deleted. `coldvault mcp` only reads the vault you name and sends what an agent asks for to that agent.
 
 ## Limitations
 
-Transcript formats can change, and public GitHub lookup requires an internet connection. Only public repositories are found; private repositories are not accessed.
+Transcript formats can change, and Windsurf is not supported because its local Cascade history is not stored in a readable format. The GitHub lookup requires an internet connection. Private repositories are not accessed unless you pass `--include-private` with a `GITHUB_TOKEN` (see [sources](docs/sources.md#github)).
 
 ## More guides
 

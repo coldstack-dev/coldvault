@@ -1,6 +1,6 @@
 # Sync it to other devices
 
-**Privacy warning:** each recipe below copies your conversations off this machine. Redaction replaces common credential formats, not every private thing you typed. Send the vault only to places that only you can read: a private repository, your own Obsidian Sync or iCloud account, or a private bucket. Use one of these per vault, not several at once.
+**Privacy warning:** each recipe below copies your conversations off this machine. Redaction replaces common credential formats, not every private thing you typed. If you imported private GitHub repositories, their notes (marked `visibility: private`) go too. Send the vault only to places that only you can read: a private repository, your own Obsidian Sync or iCloud account, or a private bucket. Use one of these per vault, not several at once.
 
 `.coldvault/` holds only local caches and run records, so you can leave it out of what you sync.
 
@@ -45,7 +45,7 @@ Then rebuild into it:
 
     python3 "$HOME/coldvault/coldvault.py" --username '' --output "$HOME/ColdvaultVault"
 
-With Obsidian Sync, run the Obsidian Sync commands above in a new empty folder. With iCloud, the vault is already on every device signed in to your iCloud account. Both also sync `.coldvault/`, so build the vault on one machine only and just open it in Obsidian on the others. Run `setup` on a new machine only when it replaces the old one.
+With Obsidian Sync, run the Obsidian Sync commands above in a new empty folder. With iCloud, the vault is already on every device signed in to your iCloud account. Both also sync `.coldvault/`, so build the vault on one machine only and just open it in Obsidian on the others. That folder holds the search index, which includes the text of private repository notes until you turn off `--include-private`; the next run then deletes the index. Run `setup` on a new machine only when it replaces the old one.
 
 ## Back up and restore original transcripts
 

@@ -99,6 +99,13 @@
       "path": "examples/transcripts/claude/demo-session.jsonl",
       "source_sha256": "42953afeae391c45ab899b61efa3bd227a9b03c5c38d806a9ec6ab143ec27514",
       "reason": "Reviewed synthetic demo Claude Code transcript used by the README quickstart; the folder name claude matches the agent-config rule, but it is not agent configuration."
+    },
+    {
+      "scope": "tree",
+      "kind": "export-path-review",
+      "path": "AGENTS.md",
+      "source_sha256": "023387dac812c46e1a9c687e5eeee0057dabda4fbfd2b0073a2532c18d3a458b",
+      "reason": "Public Coldvault agent guide: install, setup, status, doctor, verify, stats, search and MCP commands, exit codes and guardrails; contains no credentials, private paths or host inventory."
     }
   ]
 }

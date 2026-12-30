@@ -20,7 +20,7 @@ SCRATCH = Path(__file__).resolve().parents[1] / ".scratch"
 SCRATCH.mkdir(exist_ok=True)
 TOKEN = "ghp_" + "T" * 36
 API = "https://api.github.com/"
-LIST = API + "users/synthetic-user/repos?per_page=100&sort=updated"
+LIST = API + "users/synthetic-user/repos?per_page=100&sort=created&direction=asc"
 REPO = API + "repos/synthetic-user/demo"
 ISSUES = REPO + "/issues?state=open&per_page=100"
 PAGE_TWO = LIST + "&page=2"
@@ -155,7 +155,7 @@ class GitHubSyncTests(unittest.TestCase):
             self.assertEqual(5, len(fake.requests))
             for request in fake.requests:
                 self.assertTrue(request.full_url.startswith(API))
-                self.assertEqual(f"Bearer {TOKEN}", request.get_header("Authorization"))
+                self.assertEqual(f"Bearer {TOKEN}" if request.full_url == LIST else None, request.get_header("Authorization"))
                 self.assertNotIn("Authorization", request.headers)
 
     def test_unchanged_pushed_at_makes_no_readme_request(self):
@@ -309,9 +309,12 @@ class GitHubSyncTests(unittest.TestCase):
             fake.pages = (("new",), ())
             fake.fail[PAGE_TWO] = (503, {})
             self.assert_listed(base, fake, ("first", "second", "new"), complete=False)
-            fake.fail = {LIST: (503, {})}
+            fake.fail = {LIST: (503, {}), PAGE_TWO: (503, {})}
+            fake.requests.clear()
             self.assert_listed(base, fake, ("first", "second", "new"), complete=False)
+            self.assertEqual([LIST], [request.full_url for request in fake.requests])
             fake.fail.clear()
+            self.assert_listed(base, fake, ("new",), complete=True)
             self.assert_listed(base, fake, ("new",), complete=True)
 
     def test_first_outage_after_upgrade_keeps_legacy_project_links_and_docs(self):
@@ -329,6 +332,8 @@ class GitHubSyncTests(unittest.TestCase):
             fake.fail = {PAGE_TWO: (503, {}), API + "repos/synthetic-user/second/readme": (503, {})}
             self.assert_listed(base, fake, ("first", "second", "new"), complete=False)
             fake.fail.clear()
+            fake.pages = (("new", "second"), ())
+            self.assert_listed(base, fake, ("second", "new"), complete=True)
             fake.pages = (("new",),)
             self.assert_listed(base, fake, ("new",), complete=True)
 
